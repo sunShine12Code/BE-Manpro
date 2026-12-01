@@ -94,7 +94,12 @@ async def get_current_user(
     if not user.is_active:
         raise ForbiddenException("User account is inactive")
 
-    if user.locked_until is not None and user.locked_until > datetime.now(timezone.utc):
+    locked_until = (
+        user.locked_until.replace(tzinfo=timezone.utc)
+        if user.locked_until is not None and user.locked_until.tzinfo is None
+        else user.locked_until
+    )
+    if locked_until is not None and locked_until > datetime.now(timezone.utc):
         raise ForbiddenException(
             "Account is temporarily locked due to failed login attempts",
             code="ACCOUNT_LOCKED",

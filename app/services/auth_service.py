@@ -26,7 +26,12 @@ async def authenticate_user(
         raise ForbiddenException("Account is inactive")
 
     now = datetime.now(timezone.utc)
-    if user.locked_until is not None and user.locked_until > now:
+    locked_until = (
+        user.locked_until.replace(tzinfo=timezone.utc)
+        if user.locked_until is not None and user.locked_until.tzinfo is None
+        else user.locked_until
+    )
+    if locked_until is not None and locked_until > now:
         raise ForbiddenException(
             "Account is temporarily locked due to too many failed login attempts",
             code="ACCOUNT_LOCKED",
