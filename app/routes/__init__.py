@@ -1,6 +1,8 @@
 from fastapi import APIRouter
 
 from app.routes.auth_route import router as auth_router
+from app.routes.batch_route import router as batch_router
+from app.routes.ingredient_route import router as ingredient_router
 from app.schemas.common_schema import StandardResponse
 
 api_router = APIRouter()
@@ -21,3 +23,5 @@ async def health_check() -> StandardResponse[dict[str, str]]:
 
 
 api_router.include_router(auth_router)
+api_router.include_router(ingredient_router)
+api_router.include_router(batch_router)
