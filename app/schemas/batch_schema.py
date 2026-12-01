@@ -120,3 +120,21 @@ class BatchListData(BaseModel):
     total: int
     page: int
     limit: int
+
+
+class MonitoringCounts(BaseModel):
+    """Aggregated counts of batches by expiration classification."""
+
+    total_batches: int
+    aman_count: int
+    mendekati_kedaluwarsa_count: int
+    kedaluwarsa_count: int
+
+
+class MonitoringSummaryResponse(BaseModel):
+    """Expiration monitoring dashboard summary and active reminder lists."""
+
+    reminder_days_threshold: int
+    summary: MonitoringCounts
+    expired_items: list[BatchResponse]
+    nearing_expiry_items: list[BatchResponse]

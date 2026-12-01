@@ -14,6 +14,8 @@ from app.schemas.batch_schema import (
     BatchResponse,
     BatchUpdate,
     ExpirationStatus,
+    MonitoringCounts,
+    MonitoringSummaryResponse,
 )
 from app.services.audit_service import record_audit_log
 from app.services.ingredient_service import (
@@ -96,6 +98,49 @@ async def list_batches(
         total=total,
         page=page,
         limit=limit,
+    )
+
+
+async def get_monitoring_summary(db: AsyncSession) -> MonitoringSummaryResponse:
+    """Aggregate expiration counts and prioritized reminder lists (FEFO)."""
+    threshold = await get_active_reminder_threshold(db)
+    today = get_local_today()
+
+    rows = (
+        await db.execute(
+            select(StockBatch, Ingredient)
+            .join(Ingredient, StockBatch.ingredient_id == Ingredient.id)
+            .order_by(StockBatch.expiry_date.asc(), StockBatch.id.asc())
+        )
+    ).all()
+
+    aman_count = 0
+    mendekati_count = 0
+    kedaluwarsa_count = 0
+    expired_items: list[BatchResponse] = []
+    nearing_expiry_items: list[BatchResponse] = []
+
+    for batch, ingredient in rows:
+        item = _to_batch_response(batch, ingredient, threshold, today)
+        if item.status == ExpirationStatus.KEDALUWARSA:
+            kedaluwarsa_count += 1
+            expired_items.append(item)
+        elif item.status == ExpirationStatus.MENDEKATI_KEDALUWARSA:
+            mendekati_count += 1
+            nearing_expiry_items.append(item)
+        else:
+            aman_count += 1
+
+    return MonitoringSummaryResponse(
+        reminder_days_threshold=threshold,
+        summary=MonitoringCounts(
+            total_batches=len(rows),
+            aman_count=aman_count,
+            mendekati_kedaluwarsa_count=mendekati_count,
+            kedaluwarsa_count=kedaluwarsa_count,
+        ),
+        expired_items=expired_items,
+        nearing_expiry_items=nearing_expiry_items,
     )
 
 

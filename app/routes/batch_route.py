@@ -13,10 +13,20 @@ from app.schemas.batch_schema import (
     BatchResponse,
     BatchUpdate,
     ExpirationStatus,
+    MonitoringSummaryResponse,
 )
 from app.schemas.common_schema import StandardResponse
 
 router = APIRouter(prefix="/batches", tags=["Stock Batches"])
+
+
+@router.get("/monitoring", response_model=StandardResponse[MonitoringSummaryResponse])
+async def get_monitoring_summary(
+    db: AsyncSession = Depends(get_db),
+    _current_user: User = Depends(get_current_user),
+) -> StandardResponse[MonitoringSummaryResponse]:
+    """Get expiration monitoring summary and active reminder lists (pemilik & karyawan)."""
+    return await batch_controller.get_monitoring_summary(db)
 
 
 @router.get("", response_model=StandardResponse[BatchListData])

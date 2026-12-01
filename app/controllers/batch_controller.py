@@ -9,6 +9,7 @@ from app.schemas.batch_schema import (
     BatchResponse,
     BatchUpdate,
     ExpirationStatus,
+    MonitoringSummaryResponse,
 )
 from app.schemas.common_schema import StandardResponse
 from app.services import batch_service
@@ -32,6 +33,17 @@ async def list_batches(
     return StandardResponse(
         success=True,
         message="Stock batches retrieved successfully",
+        data=data,
+    )
+
+
+async def get_monitoring_summary(
+    db: AsyncSession,
+) -> StandardResponse[MonitoringSummaryResponse]:
+    data = await batch_service.get_monitoring_summary(db)
+    return StandardResponse(
+        success=True,
+        message="Expiration monitoring summary retrieved successfully",
         data=data,
     )
 
